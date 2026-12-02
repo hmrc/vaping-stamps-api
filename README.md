@@ -22,6 +22,19 @@ The above information helps authorised stamp suppliers to make an informed decis
 Developed using Scala 3 with the Play Framework and suitable to run on JRE 21 or later.
 ```
 
+## API documentation
+
+### The Developer Hub only shows this API to subscribed applications. To preview the OpenAPI spec locally:
+```
+sm2 --start VAPING_STAMPS_API_ALL ASSETS_FRONTEND_2 API_DEFINITION API_DOCUMENTATION_FRONTEND
+
+```
+- Navigate to the preview page at http://localhost:9680/api-documentation/docs/openapi/preview
+- Enter the full URL path of the OpenAPI specification file with the appropriate port and version:
+
+  ```
+     http://localhost:7011/api/conf/1.0/application.yaml
+  ```
 ## Running the service
 
 ### To run the whole stack under Service Manager
@@ -31,7 +44,7 @@ sm2 --start VAPING_STAMPS_API_ALL
 
 ### To control the service locally from the console
 ```
-sbt 'run 7011'
+sbt run
 ```
 
 To stop the service running:
@@ -41,50 +54,78 @@ sm2 --stop VAPING_STAMPS_API
 
 ## Endpoints
 
-### 1. Health Check
+---
 
-The service exposes a simple health-check endpoint used for monitoring and deployment verification.
+| *Endpoint*                          | *Method* | *Description*                                                                              |
+|-------------------------------------|----------------------|--------------------------------------------------------------------------------------------|
+| [/status]| POST | Returns the operator's approval status (`/misc/vaping/stamps/status` on the API Platform) |
 
-```
-GET /health
-```
+## Example 
 
-This endpoint reports the operational status of the service.
-
-Behaviour
-
-When the application is running:
+### Get a local bearer token
 
 ```
-Returns 200 
-OK
+curl -i -X POST http://localhost:8585/application/session/login \
+-H "Content-Type: application/json" \
+-d'{"clientId":"local-client", "authProvider":"StandardApplication","applicationId":"local-app","applicationName":"VapingStamps", "enrolments":[],"ttl":5000}'
 ```
-and when the Service is Unavailable:
+
+The token is in the Authorization response header.
+
+### Request
 
 ```
-Returns 503 
-The service cannot complete the health-check. 
+curl -i -X POST http://localhost:7011/status \
+-H "Authorization: Bearer <token>" \
+-H "Content-Type: application/json" \
+-H "Accept: application/vnd.hmrc.1.0+json" \
+-d'{"stampsReferenceNumber":"GBVC0000200DS","vdsEmail":"test@example.com"}'
 ```
+### Response (`200 OK`)
+
+```
+json
+{
+  "approvalStatus": "APPROVED",
+  "businessName":"Test Company",
+  "addressLine1":"ABC Street",
+  "addressLine2":"AB Town",
+  "postCode":"ZZ1 1ZZ",
+  "contactName":"Firstname Surname",
+  "telephoneNumber":"+44 20 7123 4567",
+  "stampsThreshold":500000
+}
+```
+
+More stub scenarios in https://github.com/hmrc/vaping-stamps-api-stub
 
 ## Build
 
-### 1. To Format the files we are using 'scalafmt' code formatter
+### This will verify formatting and fail if anything is unformatted
 
 ```
 sbt scalafmtCheckAll scalafmtSbtCheck
 ```
-
-This will verify formatting and fail if anything is unformatted
+### This will reformat all Scala source files
 
 ```
 sbt scalafmtAll scalafmtSbt
 ```
 
-This will:
+## Testing
 
-Reformat all Scala source files
-Reformat .sbt / project/*.scala
-Make scalafmtCheck pass
+### Unit tests
+```
+sbt test
+```
+### Integration tests
+```
+sbt it/test
+```
+### Aggregated coverage report
+```
+sbt clean coverage test it/test coverageReport
+```
 
 ### License
 
